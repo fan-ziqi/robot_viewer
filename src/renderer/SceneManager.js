@@ -102,6 +102,10 @@ export class SceneManager {
 
         // Drag controls
         this.dragControls = null;
+        // User preference for dragging joints directly on the model; suspended
+        // temporarily while another interaction mode (e.g. MuJoCo) owns input.
+        this.jointDragEnabled = true;
+        this.jointDragSuspended = false;
 
         // Window resize - use ResizeObserver to listen for canvas container size changes
         this.setupResizeObserver();
@@ -746,6 +750,40 @@ export class SceneManager {
             // Only update environment after drag ends (ground position, shadows, etc.)
             this.updateEnvironment();
         };
+
+        // A new model always inherits the current toolbar preference.
+        this.applyJointDragEnabled();
+    }
+
+    // ==================== Joint Drag Interaction ====================
+
+    /**
+     * Enable or disable dragging joints directly on the model.
+     * Keeps the user's preference separate from temporary suspensions.
+     */
+    setJointDragEnabled(enabled) {
+        this.jointDragEnabled = !!enabled;
+        this.applyJointDragEnabled();
+    }
+
+    /**
+     * Temporarily suspend joint dragging (for example while MuJoCo simulation
+     * runs) without overwriting the user's toolbar preference.
+     */
+    setJointDragSuspended(suspended) {
+        this.jointDragSuspended = !!suspended;
+        this.applyJointDragEnabled();
+    }
+
+    /**
+     * Push the effective drag state to the current controls, if any.
+     */
+    applyJointDragEnabled() {
+        const enabled = this.jointDragEnabled && !this.jointDragSuspended;
+        if (this.dragControls) {
+            this.dragControls.setEnabled(enabled);
+        }
+        return enabled;
     }
 
     // ==================== Core Settings ====================

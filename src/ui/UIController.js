@@ -452,6 +452,37 @@ export class UIController {
     }
 
     /**
+     * Setup viewport joint dragging toggle button
+     */
+    setupJointDragToggle() {
+        const dragBtn = document.getElementById('toggle-joint-drag-btn');
+        if (!dragBtn) {
+            return;
+        }
+
+        const applyState = (enabled) => {
+            dragBtn.setAttribute('data-checked', enabled.toString());
+            dragBtn.classList.toggle('active', enabled);
+            if (this.sceneManager) {
+                this.sceneManager.setJointDragEnabled(enabled);
+            }
+
+            // Keep the persistent bottom-bar hint in sync with the toggle.
+            const helpItem = document.getElementById('joint-drag-help');
+            if (helpItem) {
+                helpItem.classList.toggle('is-disabled', !enabled);
+            }
+        };
+
+        // Restore the state declared in the markup.
+        applyState(dragBtn.getAttribute('data-checked') === 'true');
+
+        dragBtn.addEventListener('click', () => {
+            applyState(dragBtn.getAttribute('data-checked') !== 'true');
+        });
+    }
+
+    /**
      * Setup shadow toggle button
      */
     setupShadowToggle() {
@@ -544,6 +575,7 @@ export class UIController {
         this.setupPanelCloseButtons();
         this.setupAxesToggle();
         this.setupJointAxesToggle();
+        this.setupJointDragToggle();
         this.setupShadowToggle();
         this.setupLightingToggle();
         this.setupGridToggle();
