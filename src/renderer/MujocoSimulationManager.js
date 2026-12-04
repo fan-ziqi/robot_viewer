@@ -1123,7 +1123,7 @@ export class MujocoSimulationManager {
 
         // Disable original model drag controls and interactions
         if (this.sceneManager.dragControls) {
-            this.sceneManager.dragControls.enabled = false;
+            this.sceneManager.setJointDragSuspended(true);
         }
 
         // Clear original model highlights
@@ -1153,7 +1153,7 @@ export class MujocoSimulationManager {
 
         // Restore original model drag controls
         if (this.sceneManager.dragControls) {
-            this.sceneManager.dragControls.enabled = true;
+            this.sceneManager.setJointDragSuspended(false);
         }
 
         this.sceneManager.redraw();
@@ -1239,7 +1239,7 @@ export class MujocoSimulationManager {
 
         // Restore original model drag controls
         if (this.sceneManager.dragControls) {
-            this.sceneManager.dragControls.enabled = true;
+            this.sceneManager.setJointDragSuspended(false);
         }
 
         // Clear drag manager

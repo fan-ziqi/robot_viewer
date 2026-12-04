@@ -15,6 +15,41 @@ function isURDFJoint(obj) {
 }
 
 /**
+ * Viewer helpers (link/joint axes, COM, inertia boxes) are parented into the
+ * robot tree so they follow joint motion. Three's raycaster ignores visibility,
+ * so without this check their large arrow meshes can be picked in empty space
+ * and drag a joint far away from the cursor.
+ */
+function isViewerHelper(obj) {
+    for (let node = obj; node; node = node.parent) {
+        if (node.userData?.isVisualization) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * Robot geometry that the user can actually grab. Collision meshes and viewer
+ * helpers are never interactive; invisible visual meshes are handled by the
+ * caller (they are temporarily made visible before raycasting).
+ */
+function isPickableMesh(obj) {
+    if (!obj?.isMesh) {
+        return false;
+    }
+    if (obj.userData?.isCollision || obj.userData?.isCollisionGeom) {
+        return false;
+    }
+    for (let node = obj; node; node = node.parent) {
+        if (node.isURDFCollider || node.userData?.isVisualization) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/**
  * Find the Link that the clicked object belongs to
  * Traverse upward from clicked mesh to find first URDFLink object
  * Simple and direct, no merge logic
@@ -106,6 +141,30 @@ export class JointDragControls {
         this.renderer = null;
     }
 
+    /**
+     * Enable or disable joint dragging without recreating the controls.
+     * Disabling also ends an in-progress drag and clears the hover highlight.
+     */
+    setEnabled(enabled) {
+        enabled = !!enabled;
+        if (this.enabled === enabled) {
+            return;
+        }
+
+        this.enabled = enabled;
+
+        if (!enabled) {
+            if (this.manipulating !== null || this.manipulatingLink) {
+                this.setGrabbed(false);
+            }
+            if (this.hovered) {
+                const hovered = this.hovered;
+                this.hovered = null;
+                this.onUnhover(hovered);
+            }
+        }
+    }
+
     update() {
         const { raycaster, hovered, manipulating } = this;
         const model = this.model;
@@ -119,7 +178,7 @@ export class JointDragControls {
         // Temporarily store and enable visibility for visual meshes to allow raycasting
         const hiddenMeshes = [];
         model.threeObject.traverse((child) => {
-            if (child.isMesh && !child.visible) {
+            if (child.isMesh && !child.visible && !isViewerHelper(child)) {
                 // Check if it's a visual mesh (not collision)
                 let isInCollider = false;
                 let checkNode = child;
@@ -145,29 +204,8 @@ export class JointDragControls {
             mesh.visible = false;
         });
 
-        // Filter out collision meshes (but allow invisible visual meshes for interaction)
-        const validIntersections = intersections.filter(intersect => {
-            const obj = intersect.object;
-            // Skip collision meshes
-            if (obj.isURDFCollider || obj.userData?.isCollision || obj.userData?.isCollisionGeom) {
-                return false;
-            }
-            // Check if object is in collision hierarchy
-            let isInCollider = false;
-            let checkNode = obj;
-            while (checkNode) {
-                if (checkNode.isURDFCollider) {
-                    isInCollider = true;
-                    break;
-                }
-                checkNode = checkNode.parent;
-            }
-            if (isInCollider) {
-                return false;
-            }
-            // Allow all visual meshes
-            return obj.isMesh;
-        });
+        // Allow invisible visual meshes for interaction, but never helpers.
+        const validIntersections = intersections.filter(intersect => isPickableMesh(intersect.object));
 
         // Like urdf-loaders, only detect first intersecting object (closest)
         if (validIntersections.length !== 0) {
@@ -323,6 +361,10 @@ export class JointDragControls {
     }
 
     moveRay(toRay) {
+        if (!this.enabled) {
+            return;
+        }
+
         const { raycaster, hitDistance, manipulating } = this;
         const { ray } = raycaster;
 
@@ -363,6 +405,9 @@ export class JointDragControls {
         const { hovered, manipulating } = this;
 
         if (grabbed) {
+            if (!this.enabled) {
+                return;
+            }
             if (manipulating !== null || hovered === null) {
                 return;
             }
@@ -414,7 +459,7 @@ export class PointerJointDragControls extends JointDragControls {
         };
 
         this._mouseDown = e => {
-            if (e.button !== 0) return;
+            if (!this.enabled || e.button !== 0) return;
             updateMouse(e);
             raycaster.setFromCamera(mouse, this.camera);
 
@@ -425,7 +470,7 @@ export class PointerJointDragControls extends JointDragControls {
             // Temporarily store and enable visibility for visual meshes to allow raycasting
             const hiddenMeshes = [];
             this.model.threeObject.traverse((child) => {
-                if (child.isMesh && !child.visible) {
+                if (child.isMesh && !child.visible && !isViewerHelper(child)) {
                     // Check if it's a visual mesh (not collision)
                     let isInCollider = false;
                     let checkNode = child;
@@ -450,29 +495,8 @@ export class PointerJointDragControls extends JointDragControls {
                 mesh.visible = false;
             });
 
-            // Filter out collision meshes (but allow invisible visual meshes for interaction)
-            const validIntersections = intersections.filter(intersect => {
-                const obj = intersect.object;
-                // Skip collision meshes
-                if (obj.isURDFCollider || obj.userData?.isCollision || obj.userData?.isCollisionGeom) {
-                    return false;
-                }
-                // Check if object is in collision hierarchy
-                let isInCollider = false;
-                let checkNode = obj;
-                while (checkNode) {
-                    if (checkNode.isURDFCollider) {
-                        isInCollider = true;
-                        break;
-                    }
-                    checkNode = checkNode.parent;
-                }
-                if (isInCollider) {
-                    return false;
-                }
-                // Allow all visual meshes
-                return obj.isMesh;
-            });
+            // Allow invisible visual meshes for interaction, but never helpers.
+            const validIntersections = intersections.filter(intersect => isPickableMesh(intersect.object));
 
             const hitLink = validIntersections.length > 0 ? findParentLink(validIntersections[0].object, this.model) : null;
 
@@ -485,13 +509,14 @@ export class PointerJointDragControls extends JointDragControls {
         };
 
         this._mouseMove = e => {
+            if (!this.enabled) return;
             updateMouse(e);
             raycaster.setFromCamera(mouse, this.camera);
             this.moveRay(raycaster.ray);
         };
 
         this._mouseUp = e => {
-            if (e.button !== 0) return;
+            if (!this.enabled || e.button !== 0) return;
             updateMouse(e);
             raycaster.setFromCamera(mouse, this.camera);
             this.moveRay(raycaster.ray);
@@ -499,6 +524,7 @@ export class PointerJointDragControls extends JointDragControls {
         };
 
         this._mouseLeave = () => {
+            if (!this.enabled) return;
             if (this.manipulating) {
                 this.setGrabbed(false);
             }

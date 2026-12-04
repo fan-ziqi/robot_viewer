@@ -643,7 +643,7 @@ class App {
                         const name = current.name || '';
                         if (name.includes('jointAxis') || name.includes('helper') ||
                             name.includes('grid') || name.includes('Ground') ||
-                            name === 'groundPlane') {
+                            name === 'groundPlane' || current.userData?.isVisualization) {
                             return false;
                         }
                         current = current.parent;

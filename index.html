@@ -2915,6 +2915,11 @@
             align-items: center;
             gap: 4px;
             white-space: nowrap;
+            transition: opacity 0.2s ease;
+        }
+
+        .bottom-help-item.is-disabled {
+            opacity: 0.35;
         }
 
         .bottom-help-key {
@@ -2954,6 +2959,9 @@
                     </button>
                     <button class="control-button" id="toggle-joint-axes-btn" data-checked="false">
                         <span data-i18n="jointAxes"></span>
+                    </button>
+                    <button class="control-button active" id="toggle-joint-drag-btn" data-checked="true">
+                        <span data-i18n="jointDrag"></span>
                     </button>
                     <button class="control-button active" id="toggle-shadow" data-checked="true">
                         <span data-i18n="shadow"></span>
@@ -3172,7 +3180,7 @@
             <span data-i18n="zoom"></span>
         </div>
         <div class="bottom-help-separator"></div>
-        <div class="bottom-help-item">
+        <div class="bottom-help-item" id="joint-drag-help">
             <span class="bottom-help-key" data-i18n="clickModel"></span>
             <span data-i18n="controlJoint"></span>
         </div>
