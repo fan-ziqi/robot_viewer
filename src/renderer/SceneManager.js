@@ -133,6 +133,8 @@ export class SceneManager {
         if (this._renderingPaused) {
             return false;
         }
+        // Follow joint changes with the whole-robot COM marker (if shown)
+        this.inertialVisualization?.updateTotalCenterOfMass();
         // Render immediately (for scenes requiring immediate update)
         this.renderer.render(this.scene, this.camera);
         this.viewGizmo?.update();
@@ -948,7 +950,7 @@ export class SceneManager {
         const isSingleMesh = !this.currentModel || !this.currentModel.joints || this.currentModel.joints.size === 0;
 
         this.visualizationManager.updateVisualTransparency(
-            this.inertialVisualization.showCOM,
+            this.inertialVisualization.showCOM || this.inertialVisualization.showTotalCOM,
             this.axesManager.showAxesEnabled,
             this.axesManager.showJointAxesEnabled,
             isSingleMesh

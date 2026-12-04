@@ -11,6 +11,7 @@ export const translations = {
         'visual': '视觉',
         'collision': '碰撞',
         'com': '质心',
+        'totalCom': '整体质心',
         'inertia': '惯量',
         'axes': '坐标轴',
         'jointAxes': '关节轴',
@@ -158,6 +159,8 @@ export const translations = {
         'joints': '关节',
         'controllable': '可控',
         'rootLink': '根Link',
+        'totalMass': '总质量',
+        'linksWithoutMass': '无质量的Link',
 
         // 悬浮信息
         'linkName': 'Link名称',
@@ -202,6 +205,7 @@ export const translations = {
         'visual': 'Visual',
         'collision': 'Collision',
         'com': 'COM',
+        'totalCom': 'Total COM',
         'inertia': 'Inertia',
         'axes': 'Axes',
         'jointAxes': 'Joint Axes',
@@ -349,6 +353,8 @@ export const translations = {
         'joints': 'Joints',
         'controllable': 'Controllable',
         'rootLink': 'Root Link',
+        'totalMass': 'Total mass',
+        'linksWithoutMass': 'links without mass',
 
         // Hover info
         'linkName': 'Link Name',

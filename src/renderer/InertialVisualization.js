@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { MathUtils } from '../utils/MathUtils.js';
+import { computeCenterOfMass, getInertialOrigin } from '../utils/MassProperties.js';
 
 /**
  * InertialVisualization - Handles center of mass and inertia visualization
@@ -11,6 +12,9 @@ export class InertialVisualization {
         this.inertiaEllipsoids = [];
         this.showCOM = false;
         this.showInertia = false;
+        this.showTotalCOM = false;
+        this.totalCOMMarker = null;
+        this.currentModel = null;
     }
 
     /**
@@ -80,35 +84,24 @@ export class InertialVisualization {
         });
         this.comMarkers = [];
         this.inertiaEllipsoids = [];
+        this.removeTotalCOMMarker();
+        this.currentModel = model;
 
         if (!model.links) {
             return;
         }
 
-        model.links.forEach((link, name) => {
+        if (this.showTotalCOM) {
+            this.createTotalCOMMarker();
+        }
+
+        model.links.forEach(link => {
             if (!link.inertial) return;
 
             const inertial = link.inertial;
 
-            // Try to get COM position, handling various data formats
-            let comPosition;
-            try {
-                if (inertial.origin && inertial.origin.xyz) {
-                    comPosition = MathUtils.xyzToVector3(inertial.origin.xyz);
-                } else if (inertial.origin) {
-                    // Might be array form
-                    comPosition = new THREE.Vector3(
-                        inertial.origin[0] || 0,
-                        inertial.origin[1] || 0,
-                        inertial.origin[2] || 0
-                    );
-                } else {
-                    comPosition = new THREE.Vector3(0, 0, 0);
-                }
-            } catch (error) {
-                console.error(`Failed to extract COM position for Link ${name}:`, error);
-                comPosition = new THREE.Vector3(0, 0, 0);
-            }
+            // COM position in the link frame ({ xyz } or array form)
+            const comPosition = getInertialOrigin(inertial);
 
             // Create COM marker (only when display is needed)
             if (this.showCOM && inertial.mass !== undefined && inertial.mass > 0) {
@@ -343,6 +336,67 @@ export class InertialVisualization {
     }
 
     /**
+     * Create the whole-robot COM marker: a larger version of the per-link
+     * marker, placed next to the model (not inside a link) so that it can
+     * follow the combined center of mass as joints move.
+     */
+    createTotalCOMMarker() {
+        const parent = this.currentModel?.threeObject?.parent;
+        if (!parent) {
+            return;
+        }
+
+        const marker = InertialVisualization.createCOMGeometry(0.04);
+        marker.name = 'totalCenterOfMass';
+        marker.userData.isTotalCenterOfMass = true;
+        marker.userData.isVisualization = true; // Not robot geometry (see VisualizationManager)
+        marker.traverse(child => {
+            // Display only: keep it out of picking and measurement
+            child.raycast = () => {};
+        });
+        marker.visible = false;
+
+        parent.add(marker);
+        this.totalCOMMarker = marker;
+        this.updateTotalCenterOfMass();
+    }
+
+    removeTotalCOMMarker() {
+        if (this.totalCOMMarker?.parent) {
+            this.totalCOMMarker.parent.remove(this.totalCOMMarker);
+        }
+        this.totalCOMMarker = null;
+    }
+
+    /**
+     * Move the whole-robot COM marker to the mass-weighted mean of the link
+     * centers of mass for the current pose. Cheap no-op while hidden.
+     */
+    updateTotalCenterOfMass() {
+        const marker = this.totalCOMMarker;
+        const root = this.currentModel?.threeObject;
+        if (!marker || !this.showTotalCOM || !root?.parent) {
+            return;
+        }
+
+        // The MuJoCo simulation hides the model and renders its own bodies
+        if (!root.visible) {
+            marker.visible = false;
+            return;
+        }
+
+        root.updateWorldMatrix(true, true);
+        const com = computeCenterOfMass(
+            this.currentModel,
+            link => link.threeObject || this.findLinkObject(root, link.name)
+        );
+        marker.visible = com !== null;
+        if (com) {
+            marker.position.copy(root.parent.worldToLocal(com.position));
+        }
+    }
+
+    /**
      * Find link object in scene graph
      */
     findLinkObject(root, linkName) {
@@ -369,6 +423,21 @@ export class InertialVisualization {
             this.comMarkers.forEach(marker => {
                 marker.visible = show;
             });
+        }
+    }
+
+    /**
+     * Toggle whole-robot COM display
+     */
+    toggleTotalCenterOfMass(show) {
+        this.showTotalCOM = show;
+
+        if (show && !this.totalCOMMarker) {
+            this.createTotalCOMMarker();
+        } else if (show) {
+            this.updateTotalCenterOfMass();
+        } else if (this.totalCOMMarker) {
+            this.totalCOMMarker.visible = false;
         }
     }
 
@@ -401,6 +470,8 @@ export class InertialVisualization {
         });
         this.comMarkers = [];
         this.inertiaEllipsoids = [];
+        this.removeTotalCOMMarker();
+        this.currentModel = null;
     }
 }
 

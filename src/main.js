@@ -16,6 +16,7 @@ import { MeasurementController } from './controllers/MeasurementController.js';
 import { USDViewerManager } from './renderer/USDViewerManager.js';
 import { MujocoSimulationManager } from './renderer/MujocoSimulationManager.js';
 import { i18n } from './utils/i18n.js';
+import { computeMassSummary, formatMass } from './utils/MassProperties.js';
 import { PoseController } from './animation/runtime/PoseController.js';
 import { AnimationWorkspace } from './animation/ui/AnimationWorkspace.js';
 import { MobileLayout } from './ui/MobileLayout.js';
@@ -714,6 +715,8 @@ class App {
      * Update model info display
      */
     updateModelInfo(model, file) {
+        this.updateMassInfo(model);
+
         const statusInfo = document.getElementById('status-info');
         if (!statusInfo || !model) return;
 
@@ -762,6 +765,23 @@ class App {
 
         statusInfo.innerHTML = info;
         statusInfo.className = 'success';
+    }
+
+    /**
+     * Show the robot's total mass (sum of link masses) in the structure panel
+     */
+    updateMassInfo(model) {
+        const massInfo = document.getElementById('model-mass-info');
+        if (!massInfo) return;
+
+        const { totalMass, linksWithMass, linksWithoutMass } = computeMassSummary(model);
+        massInfo.style.display = linksWithMass > 0 ? '' : 'none';
+        document.getElementById('model-total-mass').textContent = formatMass(totalMass);
+
+        // Links without mass (e.g. MJCF bodies whose mass comes from geoms) are not in the total
+        const missing = document.getElementById('model-mass-missing');
+        missing.style.display = linksWithoutMass > 0 ? '' : 'none';
+        document.getElementById('model-mass-missing-count').textContent = linksWithoutMass;
     }
 
     /**
