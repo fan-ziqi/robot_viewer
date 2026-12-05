@@ -1945,6 +1945,22 @@
             border-bottom-color: rgba(0, 0, 0, 0.08);
         }
 
+        #model-mass-info {
+            padding: 6px 12px;
+            font-size: 11px;
+            color: var(--text-secondary);
+            border-bottom: 0.5px solid var(--glass-border);
+            text-align: center;
+        }
+
+        #model-mass-missing {
+            color: var(--text-tertiary);
+        }
+
+        [data-theme="light"] #model-mass-info {
+            border-bottom-color: rgba(0, 0, 0, 0.08);
+        }
+
         .joint-control {
             margin-bottom: 3px;
             padding: 5px 8px;
@@ -2949,6 +2965,9 @@
                     <button class="control-button" id="show-com" data-checked="false">
                         <span data-i18n="com"></span>
                     </button>
+                    <button class="control-button" id="show-total-com" data-checked="false">
+                        <span data-i18n="totalCom"></span>
+                    </button>
                     <button class="control-button" id="toggle-axes-btn" data-checked="false">
                         <span data-i18n="axes"></span>
                     </button>
@@ -3066,6 +3085,10 @@
                     <button class="panel-close-btn" data-panel="floating-model-tree">✕</button>
                 </div>
                 <div class="graph-controls-hint" data-i18n="graphHint"></div>
+                <div id="model-mass-info" style="display: none;">
+                    <span data-i18n="totalMass"></span>: <strong id="model-total-mass"></strong>
+                    <span id="model-mass-missing">(<span data-i18n="linksWithoutMass"></span>: <span id="model-mass-missing-count"></span>)</span>
+                </div>
                 <div class="model-graph-content">
                     <div class="model-graph-wrapper">
                         <svg id="model-graph-svg">

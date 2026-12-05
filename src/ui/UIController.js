@@ -16,6 +16,7 @@ export class UIController {
         const showVisualBtn = document.getElementById('show-visual');
         const showCollisionBtn = document.getElementById('show-collision');
         const showComBtn = document.getElementById('show-com');
+        const showTotalComBtn = document.getElementById('show-total-com');
         const showInertiaBtn = document.getElementById('show-inertia');
         const ignoreLimitsBtn = document.getElementById('ignore-limits');
 
@@ -49,6 +50,9 @@ export class UIController {
         }
         if (this.sceneManager && showComBtn) {
             this.sceneManager.inertialVisualization.showCOM = showComBtn.classList.contains('active');
+        }
+        if (this.sceneManager && showTotalComBtn) {
+            this.sceneManager.inertialVisualization.showTotalCOM = showTotalComBtn.classList.contains('active');
         }
         if (this.sceneManager && showInertiaBtn) {
             this.sceneManager.inertialVisualization.showInertia = showInertiaBtn.classList.contains('active');
@@ -103,6 +107,17 @@ export class UIController {
                         mujocoManager.toggleCOMDisplay(newState);
                     }
 
+                    this.sceneManager.updateVisualTransparency();
+                    this.sceneManager.redraw();
+                    this.sceneManager.render();
+                });
+            });
+        }
+
+        if (showTotalComBtn) {
+            showTotalComBtn.addEventListener('click', () => {
+                toggleButton(showTotalComBtn, (newState) => {
+                    this.sceneManager.inertialVisualization.toggleTotalCenterOfMass(newState);
                     this.sceneManager.updateVisualTransparency();
                     this.sceneManager.redraw();
                     this.sceneManager.render();
