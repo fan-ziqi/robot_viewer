@@ -83,7 +83,7 @@ export class CollisionGeometry {
  */
 export class GeometryType {
     constructor(type) {
-        this.type = type; // 'plane' | 'box' | 'sphere' | 'cylinder' | 'capsule' | 'mesh'
+        this.type = type; // 'plane' | 'box' | 'sphere' | 'ellipsoid' | 'cylinder' | 'capsule' | 'mesh'
         this.size = null; // Size parameters (varies by type)
         this.filename = null; // Mesh file path (if mesh type)
         this.infinite = false; // Infinite primitives should not define camera framing bounds
