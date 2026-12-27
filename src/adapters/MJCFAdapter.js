@@ -1148,6 +1148,24 @@ export class MJCFAdapter {
                 geometry.size = { radius };
                 break;
 
+            case 'ellipsoid': {
+                // MJCF ellipsoid size is the three half axes. With fromto the
+                // first one is used for X and Y, and the long axis is Z.
+                const sizes = (geomEl.getAttribute('size') || '0.05').trim().split(/\s+/).map(parseFloat);
+                const fromto = this.parseFromto(geomEl.getAttribute('fromto'));
+                if (fromto) {
+                    const p1 = fromto.slice(0, 3);
+                    const p2 = fromto.slice(3, 6);
+                    const { center, height, quaternion } = this.computeFromtoFrame(p1, p2);
+                    const [x, y, z, w] = quaternion;
+                    geometry.fromto = { p1, p2, center, height, quat: { w, x, y, z } };
+                    geometry.size = { x: sizes[0], y: sizes[0], z: height / 2 };
+                } else {
+                    geometry.size = { x: sizes[0], y: sizes[1] ?? sizes[0], z: sizes[2] ?? sizes[0] };
+                }
+                break;
+            }
+
             case 'cylinder':
             case 'capsule':
                 // Handle fromto attribute for capsule/cylinder
@@ -2165,6 +2183,13 @@ export class MJCFAdapter {
             case 'sphere':
                 if (geometry.size && geometry.size.radius) {
                     threeGeometry = new THREE.SphereGeometry(geometry.size.radius, 32, 32);
+                }
+                break;
+
+            case 'ellipsoid':
+                if (geometry.size) {
+                    threeGeometry = new THREE.SphereGeometry(1, 32, 32);
+                    threeGeometry.scale(geometry.size.x, geometry.size.y, geometry.size.z);
                 }
                 break;
 
